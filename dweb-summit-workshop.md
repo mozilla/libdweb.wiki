@@ -10,23 +10,26 @@
 
 * Introduction
 * Extensions 101
-** Architecture
-** Nomenclature
-** Filesystem Layout
-** Manifests
-** WebExtension APIs
-** web-ext
+  * Architecture
+  * Nomenclature
+  * Filesystem Layout
+  * Manifests
+  * WebExtension APIs
+* web-ext CLI
+  * Installation
+  * Usage
 * WebExtension APIs
-** User Interface
-** Content Scripts
-** Native Messaging
+  * User Interface APIs
+  * Content Scripts
+  * Native Messaging
 * Your First Extension
+  * Browser action?
 * Libdweb
-** Protocol handlers
-** Filesystem
-** TCP Sockets
-** UDP Sockets
-** Mdns
+  * Protocol handlers
+  * Filesystem
+  * TCP Sockets
+  * UDP Sockets
+  * Mdns
 * Other APIs
-** Microformats
+  * Microformats
 
