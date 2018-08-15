@@ -1,5 +1,3 @@
-# [Origin Policy][] in ÐWeb
-
 [Origin Policy][] is fundamental mechanism browsers use to control interactions between two different origins. An **origin** is defined by the `scheme`, `host`, and `port` of a URL. Generally speaking, documents from different origins are isolated from each other and interactions between them is restricted. Interactions can be grouped into following categories:
 
 
