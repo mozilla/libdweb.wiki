@@ -1,7 +1,7 @@
 ## Draft WebExtension API Proposals
 
-* API-Proposal-Filesystem.md
-* API-Proposal-Protocol.md
-* API-Proposal-Service-Discovery.md
-* API-Proposal-TCP.md
-* API-Proposal-UDP.md
+* [Filesystem](https://github.com/mozilla/libdweb/wiki/API-Proposal-Filesystem)
+* [Protocol](https://github.com/mozilla/libdweb/wiki/API-Proposal-Protocol)
+* [Service-Discovery](https://github.com/mozilla/libdweb/wiki/API-Proposal-Service-Discovery)
+* [TCP](https://github.com/mozilla/libdweb/wiki/API-Proposal-TCP)
+* [UDP](https://github.com/mozilla/libdweb/wiki/API-Proposal-UDP)
