@@ -21,6 +21,8 @@ This proposal is specifically about discovery and broadcast of services, and
 does not extend to making or receiving connections. That functionality is done
 separately through Request, and TCP/UDP Socket APIs.
 
+The example implementation as a WebExtension Experiment API is in the [libdweb repository](https://github.com/mozilla/libdweb/blob/master/Readme.md#service-discovery-api).
+
 ### Permissions
 
 As with most existing webextension APIs, this API will have a new top-level permission, “service-discovery”.
