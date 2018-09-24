@@ -2,6 +2,13 @@
 
 * name (nick / email)
 
+## TODO
+
+* Include standards efforts and Chrome's plans, for both TCP/UDP
+* https://www.w3.org/TR/tcp-udp-sockets/
+* https://twitter.com/gozala/status/1044267073977737217
+* https://developer.chrome.com/apps/api_index
+
 ## Background
 
 The Firefox password manager stores usernames and passwords for websites so that a user does not need to memorize the variations on these that they have to use on dozens or hundreds of web sites. An add-on SDK module is available that provides access to the password manager. This module is commonly used by extensions that directly access sites for which a user has saved login credentials, allowing them to do so automatically without user intervention. This document is a proposal for offering a similar API for webextensions.

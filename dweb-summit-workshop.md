@@ -33,3 +33,9 @@
 * Other APIs
   * Microformats
 
+
+## Other resources
+
+WebExtensions decks
+* [Trishul's WebExtensions deck](https://slides.com/trishulgoel/extensions)
+* [TechSpeaker's asset dir for WebExtensions](https://drive.google.com/drive/folders/0B1x8cCv0tkJ7eU9pck5CRklLZjA)
