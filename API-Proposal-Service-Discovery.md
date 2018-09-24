@@ -7,24 +7,19 @@
 
 The Service Discovery API provides a DNS-based API for broadcasting and discovering services on the local network per [rfc6763](https://tools.ietf.org/html/rfc6763).
 
-* What is mdns and dns-sd?
+The current implementation in mozilla-central was originally landed for FlyWeb and is located at https://dxr.mozilla.org/mozilla-central/source/netwerk/dns/mdns.
 
-Local network service discovery is a 
+Other current uses of MDNs/DNS-SD at Mozilla are in the IoT group in Emerging Technology, where communication between the Gateway and compatible devices happens through local network discovery.
 
-* Current implementation in m-c, bug #s, desktop and Android
-
-* Current uses at Mozilla: use in Mozilla IoT
-
-* This document is a proposal for offering a similar API for webextensions.
-
-## History
-
-* Historic uses: presentation api, flyweb
-
+This document is a proposal for offering a similar API for webextensions.
 
 ## Proposal
 
 This section details a proposed webextensions API for Service Discovery.
+
+This proposal is specifically about discovery and broadcast of services, and
+does not extend to making or receiving connections. That functionality is done
+separately through Request, and TCP/UDP Socket APIs.
 
 ### Permissions
 
@@ -36,29 +31,9 @@ In this way, a user who installs an extension that uses this API can be offered 
 
 “This extension may share your IP address with and/or connect to other computers on the local network, do you want to proceed?”
 
-Using this permission to get access to this API is a good start, but the permissions system should ideally be much more fine-grained.
-
-Two parts
-* sharing own services
-* discovering other services
-
-Not part of this api:
-* allowing connections to own services: tcp listening socket
-
-* making connection to other computers' services: network request permissions: tcp client socket, request api, etc
-
-* show examples of service broadcast
-
-* show examples of program flows
-
-
-### LoginInfo objects
-
-The underlying XPCOM interface that represents an individual entry in the login/password database is nsILoginInfo.  Native nsLoginInfo instances will of course not be exposed directly to extensions, but these objects are accurately represented by simple javascript objects with the following properties, each of which is of type string (or null if not applicable):
-
-Field name | Description
---- | ---
-field | description
+We could consider separate permissions for discovering and broadcasting
+services. Once the thread model has been defined, we will know more about the
+risks involved in each, and can determine whether it is necessary at that time.
 
 ### API methods
 
@@ -68,7 +43,10 @@ The methods under browser.serviceDiscovery are:
 
 Method Name | Description
 --- | ---
-`announce(options)` | Announce a service that others on the network can discover. The `options` object has the following properties.
-`discover(options)` | Discover services that have been announced on the local
-subnet. The `options` object has two properties, `type` and `protocol`. The `type` property is a string to specify which types of services the caller wants to know about. The `protocol` property is to specify which type of protocols the caller wants, and supports only two values, either `tcp` or `udp`. Both properties are required.
+`announce(options)` | Announce a service that others on the network can discover. The `options` object has the following properties: `name` - the text description of the service; `type` - the scheme, such as "airplay" or "http" or "ipp"; `protocol` - the string protocol name, either `tcp` or `udp`; `port` - the port number of the service; `attributes` - a set of key/value pairs of additional user-defined properties of the service.
+`discover(options)` | Discover services that have been announced on the local subnet. The `options` object has two properties, `type` and `protocol`. The `type` property is a string to specify which types of services the caller wants to know about. The `protocol` property is to specify which type of protocols the caller wants, and supports only two values, either `tcp` or `udp`. Both properties are required.
+
+
+
+
 
