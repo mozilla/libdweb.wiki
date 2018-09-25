@@ -1,7 +1,7 @@
 # Webextensions Service Discovery API Proposal
 
 * Dietrich Ayala (dietrich / dietrich@mozilla.com)
-* Irakli Gozalishvili (gozala / irakli@mozilla.com)
+* Irakli Gozalishvili ([@gozala](https://github.com/gozala/) / gozala@mozilla.com)
 
 ## Background
 
@@ -25,30 +25,86 @@ The example implementation as a WebExtension Experiment API is in the [libdweb r
 
 ### Permissions
 
-As with most existing webextension APIs, this API will have a new top-level permission, “service-discovery”.
+As with most existing webextension APIs, this API will have a new top-level permissions:
 
-That is, the functions outlined below will not appear in an extension’s browser namespace unless the “service-discovery” permission is included in the extension manifest.
+#### `"dns-sd:discover:*"`
+
+Web extension may request permission to discover services for all supported protocols on the local network via `"dns-sd:discover:*"` permission, or request permission to discover serviced for a specific protocol that is `"dns-sd:discover:tcp"` or `"dns-sd:discover:udp"`.
+
+#### `"dns-sd:announce:*"`
+
+Web extension may request permission to announce services for all supported protocols on the local network via `"dns-sd:announce:*"` permission, or request permission to announce service for a specific protocol that is `"dns-sd:announce:tcp"` or `"dns-sd:announce:udp"`.
+
+
+Functions outlined below will not appear in an extension’s browser namespace unless one or more permissions from the above list is included in the extension manifest.
 
 In this way, a user who installs an extension that uses this API can be offered a prompt (either at install time or at use time, see https://github.com/mozilla/addons/issues/51 for that debate) with a message such as:
 
-“This extension may share your IP address with and/or connect to other computers on the local network, do you want to proceed?”
+“This extension may advertise your IP address with and/or lookup IP addresses of other devices on the local network, do you want to proceed?”
 
-We could consider separate permissions for discovering and broadcasting
-services. Once the thread model has been defined, we will know more about the
-risks involved in each, and can determine whether it is necessary at that time.
 
-### API methods
+### API
 
-The methods provided by this API will be in the browser.serviceDiscovery namespace.  Note that, unlike nearly all other existing webextensions interfaces, this is a brand-new interface, so there is no need to includes these methods in the chrome namespace for compatibility.
+Everything provided by this API will be in the `browser.ServiceDiscovery` namespace.  Note that, unlike nearly all other existing webextensions interfaces, this is a brand-new interface, so there is no need to includes these methods in the chrome namespace for compatibility.
 
-The methods under browser.serviceDiscovery are:
 
-Method Name | Description
+#### `ServiceDiscovery.ServiceOptions` interface
+
+Name | Description
 --- | ---
-`announce(options)` | Announce a service that others on the network can discover. The `options` object has the following properties: `name` - the text description of the service; `type` - the scheme, such as "airplay" or "http" or "ipp"; `protocol` - the string protocol name, either `tcp` or `udp`; `port` - the port number of the service; `attributes` - a set of key/value pairs of additional user-defined properties of the service.
-`discover(options)` | Discover services that have been announced on the local subnet. The `options` object has two properties, `type` and `protocol`. The `type` property is a string to specify which types of services the caller wants to know about. The `protocol` property is to specify which type of protocols the caller wants, and supports only two values, either `tcp` or `udp`. Both properties are required.
+name| The name of the service, e.g. "Apple TV".|
+type| The type of the service, e.g. "http".|
+protocol|The protocol used by the service. Either "tcp" or "udp" |
+port| The port on which the service listens, e.g. 5000. |
+attributes|The TXT record advertised by the service (a `{[string]:string}` object)|
+
+
+#### `ServiceDiscovery.announce` method
+
+Announces a service that others on the local network can discover. Lack of corresponding permission causes returned promise to fail with "permission denied" error.
+
+
+|Name | Returns|
+|--|--|
+|`ServiceDiscover.announce(ServiceDiscovery.ServiceOptions)`|`Promise<ServiceDiscovery.Service>`|
+
+#### `ServiceDiscovery.Service` Object
+
+Represents an active service announcement. Object contains same fields as `ServiceDiscovery.ServiceOptions` passed in addition to following
+
+|Name | type| description|
+|--|--|--|
+|`expire()`|void|Expires service announcement. Service will stop being discoverable over time. |
+|`domain`|string|Will always be "local"|
+|`addresses`|string[]|Network addresses ipv4, ipv6 or both were service could reached|
+|`host`|string|Hostname of the machine doing announcement|
+
+
+#### `ServiceDiscovery.ServiceQuery` inerface
+
+Represents a query that can be used to discover services on the local network.
+
+Name | Description
+--- | ---
+type| The type of the service, e.g. "http".|
+protocol|The protocol used by the service. Either "tcp" or "udp" |
+
+#### `ServiceDiscovery.discover` method
+
+Queries local network for available services. Lack of corresponding permission causes returned AsyncIterator to fail with "permission denied" error.
+
+
+|Name | Returns|
+|--|--|
+|`ServiceDiscover.discover(ServiceDiscovery.ServiceQuery)`|`AsyncIterator<ServiceDiscovery.DiscoveredService>`|
 
 
 
+#### `ServiceDiscovery.DiscoveredService` Object
 
+Object contains all the same properties as above described `ServiceDiscovery.Service` except `expire()` method and in addition to following:
 
+|Name | type| description|
+|--|--|--|
+|`lost`|boolean|Is `true` if service announcement expried|
+ 
