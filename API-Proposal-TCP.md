@@ -1,6 +1,7 @@
 # Webextensions TCP API proposal
 
-Irakli Gozalishvili ([@gozala](https://github.com/gozala/) / gozala@mozilla.com)
+- Irakli Gozalishvili ([@gozala](https://github.com/gozala/) / gozala@mozilla.com)
+- Dietrich Ayala (dietrich / dietrich@mozilla.com)
 
 ## Background
 
