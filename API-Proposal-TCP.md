@@ -1,71 +1,133 @@
-# Webextensions {Feature} API Proposal
+# Webextensions TCP API proposal
 
-* name (nick / email)
-
-## TODO
-
-* Include standards efforts and Chrome's plans, for both TCP/UDP
-* https://www.w3.org/TR/tcp-udp-sockets/
-* https://twitter.com/gozala/status/1044267073977737217
-* https://developer.chrome.com/apps/api_index
+Irakli Gozalishvili ([@gozala](https://github.com/gozala/) / gozala@mozilla.com)
 
 ## Background
 
-The Firefox password manager stores usernames and passwords for websites so that a user does not need to memorize the variations on these that they have to use on dozens or hundreds of web sites. An add-on SDK module is available that provides access to the password manager. This module is commonly used by extensions that directly access sites for which a user has saved login credentials, allowing them to do so automatically without user intervention. This document is a proposal for offering a similar API for webextensions.
+Over tha past few years new p2p protocols ([IPFS][], [Dat][], [SSB][]) have emerged that are becoming increasingly more popular. Unfortunately rather then enriching web ecosystem and growing Firefox user base they are forced to being developed & grow user base outside, usually via [Electron][] based applications like [Beaker][] Browser, [Patchwork][] SSB client and alike. They also have correpsponding web-extensions  ([IPFS Companion][], [DatFox][], [PatchFox][]) but they are only able to redirect calls to either gateway & compromise on providing decentralization / p2p-ness (whic is the whole point) or redirect to a separately installed local server application and compromise on UX which naturally forces ecosystem to grow in separate [Electron][] app space.
 
-The XPCOM object on which the password manager is built is nsILoginManager. The relevant parts of that interfaces are pretty simple: basic CRUD operations on a collection of nsILoginInfo records. For exposing login manager CRUD operations, the specific function signatures are not particularly interesting (a specific proposal is below), but how extension permissions apply to this API is worthy of some thought.
+In order to deliver p2p network implementers need to be able to establish direct connections between nodes. Mentioned protocols use TCP server / client sockets (usually in combination with other transport options) to achieve direct connections. This proposal draws inspiration from prior art:
+
+- [W3C TCP/UDP][] API.
+- [TCP Server][Chrome App TCP Server Socket] / [TCP Client][Chrome App TCP Client Socket] Socket APIs for Chrome Apps.
+- [Firefox OS TCP Socket][B2G TCP] API
 
 ## Proposal
 
-This section details a proposed webextensions API for {feature};
+This section details a proposed webextensions API for connecting to a TCP sockets and for accepting connections on the local TCP server socket. It is broken into a few high-level sections:
 
 ### Permissions
 
-As with most existing webextension APIs, this API will have a new top-level permission, “{feature}”.
-That is, the functions outlined below will not appear in an extension’s browser namespace unless the “{feature}” permission is included in the extension manifest.
+As with most existing webextension APIs, this API will expose new top-level permission that could be included into permissions or optional_permissions.
 
-In this way, a user who installs an extension that uses this API can be offered a prompt
-(either at install time or at use time, see https://github.com/mozilla/addons/issues/51 for that debate)
-with a message such as
+### `tcp-connect:${address}:${port}`
 
-“This extension may access and modify your saved login and password information, do you want to proceed?”
+Web extension may request permission to connect to any address / port via following permission `"tcp-connect:*:*"` or request connect to a specific address on any port `"tcp-connect:127.0.0.1:*"` or access to a specific address / port `"tcp-connect:127.0.0.1:8080"`.
 
-Using this permission to get access to this API is a good start, but the permissions system should ideally be much more fine-grained.
-An extension that wants login credentials for a single site doesn’t need (and shouldn’t have) access to the full contents of the login manager database.
-There are two legitimate reasons for a webextension to have access to a particular record:
+Outlined `TCPSocket.connect` function will not appear in an extension’s `browser` namespace unless above permission is included in the extension manifest.
 
-* if the extension “owns” the record (i.e., the record was originally created by the extension)
-* if the extension has explicitly been granted access
 
-There are two types of records that are considered to be owned by a given extension, both distinguished by their origin property.  One is a URL of the form `addon:id`, these are records created using the add-on SDK password library, as documented here (a record like this would be accessible to an SDK add-on that has been ported to a webextension).  The other is a URL of the form `moz-extension://id/` which is the appropriate form for records created by a webextension that apply to some extension-specific resource and not some external URL.
+### `tcp-listen:${port}`
 
-The question of explicitly granting an extension permission to access records maps nicely onto the webextensions concept of host permissions.  A host permission is a limited wildcard expression that is matched against URLs.  Host permissions are used by existing webextensions APIs to control things like whether an extension can inject a content script into a particular page or monitor HTTP requests to particular URLs.  The same checks will be applied to all login manager API requests.  To be specific, an extension is considered to have permission to access a record if the origin property (explained in the following section) matches a host permission for the extension.
+Web extension may request permission to listen for incoming on a specific port via following permission `tcp-listen:3030` or request to listen to incoming connections on arbirtary port via `tcp-listen:*` permission.
 
-Putting these pieces together, the `search()` method will only return records that are owned by the running extension or to which the running extension has been explicitly granted access with a host permission.  Similarly, calls to the `store()` or `remove()` methods will only apply to records for which the running extension has access.  Calls to any of these methods that include an explicit origin property that is not permitted will fail with a “permission denied” error.
 
-### LoginInfo objects
+Outlined `TCPSocket.listen` function will not appear in an extension’s `browser` namespace unless above permission is included in the extension manifest.
 
-The underlying XPCOM interface that represents an individual entry in the login/password database is nsILoginInfo.  Native nsLoginInfo instances will of course not be exposed directly to extensions, but these objects are accurately represented by simple javascript objects with the following properties, each of which is of type string (or null if not applicable):
 
-Field name | Description
---- | ---
-origin | The Origin to which the login applies, formatted as a URL (for example, "http://www.site.com"). A port number (":123") may be appended.
-formSubmitURL | The URL a form-based login was submitted to. For logins obtained from HTML forms, this field is the action attribute from the form element, with the path removed (for example, "http://www.site.com"). Forms with no action attribute default to submitting to their origin URL, so that is stored here. This field is null for logins attained from protocol authentications.
-realm | The HTTP Realm for which the login was requested. When an HTTP server sends a 401 result, the WWW-Authenticate header includes a realm to identify the "protection space." See RFC 2617. If the result did not include a realm, or it was blank, the origin is used instead. For logins obtained from HTML forms, this field is null.
-username | The username for the login.
-password | The password for the login.
-usernameField | The name attribute for the username input in a form.
-passwordField | The name attribute for the password input in a form.
+In this way, a user who installs an extension that uses this API can be offered a prompt describing message describing corresponding permission.
 
-### API methods
+In case of `optional_permission` request can also be requested at runtime via existing [permissions][] API.
 
-The methods provided by this API will be in the browser.logins namespace.  Note that, unlike nearly all other existing webextensions interfaces, this is a brand-new interface, so there is no need to includes these methods in the chrome namespace for compatibility.
+Putting these pieces together, the `TCPSocket.connect()` method will only succeed for connections thar are permitted to the running extension. Similarly, calls to the `TCPSocket.listen()` will only succeed for for the ports that running extension has being granted access to. Calls to any of these methods on `address` / `port` to which permission han not being granted to will fail with a “permission denied” error.
 
-The methods under browser.logins are:
+### API Methods
 
-Method Name | Description
---- | ---
-`search(options)` | Search for saved logins/passwords.  The options parameter is a javascript object containing any of the properties from a LoginInfo object.  This method returns a promise that resolves to an array of LoginInfo objects, where each object in the array is both available to this extension as detailed in the Permissions section above, and matches all the properties passed in options.  This method does not perform any wildcard or range matching, it simply does literal matches on individual fields.  Note that if options is an empty object, then all records will trivially match so all records that match the extension’s host permissions will be returned.<br>Example use (inside an async Task):<br> ```let info = yield browser.logins.search({origin: “https://www.youtube.com/”});```
-`store(info)` | Store a record in the login manager.  The info parameter must be a LoginInfo object as detailed in the above secion.  If there is an existing record with the same `origin`, `formSubmitURL`, and `realm` as those supplied in the argument, the existing record is updated to the supplied values, otherwise a new record is created.  Returns a promise that resolves when the record has been stored (or rejects upon any error).
-`remove(options)` | Remove existing records from the login manager.  The options parameter is treated just like in the `search()` method.  All matching records are removed from the login manager database (subject to the same permissions constraints as `search()`).  Returns a promise that resolves when all matching records have been removed (or rejects upon any error).  Note that if the supplied `options` match multiple records and there is an error, it is not possible to tell what record caused the error -- callers that want to remove multiple records but catch individual errors should call `remove()` once for each record, providing the complete record in each call.
+#### `TCPConnectionOptions` interface
 
+|Name | type| description|
+|--|--|--|
+|`address`|number|Network address to connect to|
+|`port`|number|Port to connect to|
+|`useSecureTransport`|boolean|Connection to use TLS|
+
+#### `TCPSocket.connect` method
+
+Method will establish TCP connection to the requested address / port as long as the running extension is granted permission to do so. If permission isn't granted, returned promise will fail with "permission denied" error.
+
+|Name | Returns|
+|--|--|
+|`connect(TCPConnectionOptions)`|`Promise<TCPClientSocket>`|
+
+
+#### `TCPSocket.TCPClientSocket` Object
+
+Represents a client TCP socket and can be used for sending / receiving message from the server socket.
+
+|Name | type| description|
+|--|--|--|
+|`address`|number|Network address of the socket|
+|`port`|number|Port of the socket|
+|`ssl`|boolean|True if TLS is used|
+|`readyState`|"connecting","open","closing" "closed"|status of the socket|
+|opened|`Promise<void>`|Promise that is resolved once connection is established|
+|closed|`Promise<void>`|Promise that is resolved once connection is closed|
+|`write(ArrayBuffer, byteOffset?: number, byteLength?: number)`|`Promise<void>`|Writes data to a socket|
+|`read()`|`Promise<ArrayBuffer>`|Returns promise that is resolved with next data chunk|
+|`suspend()`|void| Pause reading incoming data|
+|`resume()`|void|Resume reading incoming data|
+|`close()`|`Promise<void>`|Close the socket and resolve return promise that resolves once closed. Will wait for all queued data to drain|
+|`closeImmediately()`|void|Close the socket without waiting queued data to be drained|
+
+
+
+
+#### `TCPServerOptions` interface
+
+
+|Name | type| description|
+|--|--|--|
+|`port`|?number|Port to listen on. If omitted or is -1 will be selected automatically|
+|`backLog`|number|Queue size of pending connections. May be silently limited. If omitted or `-1` default value is used|
+
+
+#### `TCPSocket.listen` method
+
+Creates server socket and puts it in the listening state. It will asynchronously listen for and accept client connections. Lack of permission causes returned promise to fail with "permission denied" error.
+
+
+|Name | Returns|
+|--|--|
+|`connect(?TCPServerOptions)`|`Promise<TCPServerSocket>`|
+
+
+#### `TCPSocket.TCPServerSocket` Object
+
+Represents a TCP server socket that can be used to handle client connections.
+
+|Name | type| description|
+|--|--|--|
+|`localPort`|number|The port of this server socket|
+|`close()`|void|Close the server socket|
+|`connections`|AsyncIterator<TCPClientSocket>|Async iterator of connecting client connections.|
+
+[IPFS]:http://ipfs.io/
+[Dat]:http://datproject.org/
+[Beaker]:http://beakerbrowser.com/
+[SSB]:https://www.scuttlebutt.nz/
+[Patchwork]:https://www.scuttlebutt.nz/applications
+[Electron]:http://electronjs.org/
+[Metamask]:https://addons.mozilla.org/en-US/firefox/addon/ether-metamask
+[DatFox]:https://addons.mozilla.org/en-US/firefox/addon/dat-p2p-protocol/
+[IPFS Companion]:https://addons.mozilla.org/en-US/firefox/addon/ipfs-companion/
+[Patchfox]:https://github.com/soapdog/patchfox
+[XPCOM]:https://developer.mozilla.org/en-US/docs/Mozilla/Tech/XPCOM
+[libdweb]:https://github.com/mozilla/libdweb
+[`Promise`]:https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise
+[W3C TCP/UDP]:https://www.w3.org/TR/tcp-udp-sockets/
+[PWA TCP/UDP]:https://twitter.com/gozala/status/1044267073977737217
+[Chrome App APIs]:https://developer.chrome.com/apps/api_index
+[Chrome app TCP Client Socket]:https://developer.chrome.com/apps/sockets_tcp
+[Chrome app TCP Server Socket]:https://developer.chrome.com/apps/sockets_tcpServer
+[B2G TCP]:https://developer.mozilla.org/en-US/docs/Archive/B2G_OS/API/TPC_Socket_API
+[permissions]:https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/permissions
