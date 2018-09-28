@@ -13,6 +13,17 @@ Other current uses of MDNs/DNS-SD at Mozilla are in the IoT group in Emerging Te
 
 This document is a proposal for offering a similar API for webextensions.
 
+## Compatibility and Standardization
+
+The W3C Discovery API, which would provide similar functionality to web content, is no longer in development, and was replaced by new APIs that address specific display and media use-cases.
+
+Chrome implemented a subset of the W3C Discovery API for Chrome Apps, which are being deprecated in favor of PWA features for the web, according to Alex Russel.
+
+Chrome's continued public efforts to make this feature available in a variety of contexts is a strong signal for eventual standardization across implementations, whether WebExtension or web API.
+
+* [W3C Discovery API (canceled)](https://www.w3.org/TR/discovery-api/)
+* [Chrome apps MDNS API](https://developer.chrome.com/apps/mdns)
+
 ## Proposal
 
 This section details a proposed webextensions API for Service Discovery.
