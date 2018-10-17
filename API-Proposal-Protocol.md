@@ -3,6 +3,10 @@
 - Irakli Gozalishvili ([@gozala](https://github.com/gozala/) / gozala@mozilla.com)
 - Dietrich Ayala (dietrich / dietrich@mozilla.com)
 
+## Feedback
+
+If you would like to provide feedback please use [following link][hypothesis], you'll be able to select text fragments and post comments for them.
+
 ## Background
 
 Over tha past few years new p2p protocols ([IPFS][], [Dat][], [SSB][]) have emerged that are becoming increasingly more popular. Unfortunately rather then enriching web ecosystem and growing Firefox user base they are forced to being developed & grow user base outside usually via [Electron][] based applications like [Beaker][] Browser, [Patchwork][] SSB client and alike. They also have correpsponding web-extensions  ([IPFS Companion][], [DatFox][], [PatchFox][]) but they are only able to redirect calls to either gateway & compromise on providing decentralization / p2p-ness (whic is the whole point) or redirect to a separately installed local server application and compromise on UX. Both option still suffer from:
@@ -109,6 +113,60 @@ At the moment of writing [content scripts][] only support a handful of hard-code
 
 Extension defining custom protocol handler will need to perform an origin storage cleanup. It would be nice to have some UX that would allow user to preserve storage. It is out of the scope for this proposal though as it should fit into more general solution for preserving extension data.
 
+## Threat model
+
+### Possible threats
+
+  - Malicious Addon
+      - Addon escalating privileges
+      - Addon deploynig phishing attac
+      - Other addon gaining additional privileges
+      - Malicious addon impersonating well known protocol
+      - Chrome UI spoofing
+  - Malicious Content (Served through addon)
+      - Malicious content exploiting addon for escalate privileges
+      - Malicious content impersonating well known content.
+  - Network Eavesdropper
+    - Active attack: MITM attack against cleartext network communication.
+    - Passive attack: Password sniffing or other private information gathering.
+
+### Threat mitigation strategies
+
+#### Prevent chrome UI spoofing / impersonation
+
+Distinct browser UI will be used to mitigate this attack
+- Each protocol will have distinct URL schema similar to `moz-extension://`
+- Different icon (potentially provided by web-extension) will be displayed for the site info section (will display different icon from a lock that is used in `https`).
+- We could allow add-on supply custom icon (corresponding to a protocol), although there is a risk that add-on author might use icon similar to lock displayed for https. But there are still several options we could consider to mitigate that as well:
+    - Require review of supplied icon.
+    - Have set of icons that add-ons could choose from instead of providing one.
+    - Require SVG icon and ensure distiction from common icon via color.
+
+
+**Note:** this does not address malicious addon from impersonating well known protocol (e.g [ipfs][]). While this is a potential risk it in the same group as malicios addon requesting "Host Permissions" to alter  `https` content.
+
+#### Preventing add-ons from escalating privileges
+
+Protocol implementation will be loaded in a sandboxed addon process same as "backgrounds scripts" and there for will be subject to same restrictions as "background scripts". Only add-ons that declare permission corresponding to specific protocol schema will be able to accept requests for corresponding URLs and respond with plain data.
+
+Other add-ons may be able to use custom protocol to consume what add-on implementing that protocol chose to expose through it. We are not going to restrict that since already existing APIs could be used to accompish same thing.
+
+#### Prevent content from escalating privileges
+
+Each protocol will be assigned origin determined according to the [standard rules][origin rules] - combination of the scheme (protocol), host (domain), and port of the URL used to access it. Two objects have the same origin only when the scheme, host, and port all match.
+
+Content will be isolated in compliance to content origin policies and most operations will be restricted to same-origin, which could be lifted using [CORS].
+
+Additionally addon providing protocol implementation will be able to add extra layer of security via [Content Security Policy][] headers.
+
+That would ensure that content is unable to gain additional privileges, except those that addon chose to expose (which addons can already do without this API).
+
+**There is a risk** that protocol implementation could claim [Secure Context][] without providing delivering content securely & potentially compromising secure connection. Since addons are already capable of doing it **&lt;unverified-claim&gt;**, but addons are already capable of it, which is why we'll leave it up to an addon author to uphold such claims.**&lt;/unverified-claim&gt;**
+
+#### Prevent Network Eavesdropper
+
+This risk already exist with `http` protocol which we mitigate by communicating it via browser UI and general advocacy of secure communications. We reuse same startegy of [distinct browser UI](#Prevent-chrome-UI-spoofing--impersonation) and advocasy (through documentation, reviews, etc)
+
 
 [IPFS]:http://ipfs.io/
 [Dat]:http://datproject.org/
@@ -138,3 +196,4 @@ Extension defining custom protocol handler will need to perform an origin storag
 [CORS]:https://developer.mozilla.org/en-US/docs/Glossary/CORS
 [Secure Context]:https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts
 [Content Scripts]:https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Content_scripts
+[hypothesis]:https://via.hypothes.is/https://github.com/mozilla/libdweb/wiki/API-Proposal-Protocol
